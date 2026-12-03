@@ -2,7 +2,8 @@
 
 An interactive prototype and product spec for running **AI-assisted compliance audits** of pre-enrolment sales calls at scale. It covers coverage, accuracy, review and feedback delivery.
 
-**▶ Live demo:** https://auditops-console.vercel.app *(replace with your Vercel URL)*
+**▶ Live demo:** https://auditops-console.vercel.app
+
 **📄 Spec:** [SPEC.md](./SPEC.md): problem, metrics with exact definitions, requirements, data model, acceptance criteria, risks, rollout
 
 > Concept prototype by **Sri Pardhiv Uppalury**. The company, data and figures are synthetic.
