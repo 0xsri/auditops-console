@@ -1,6 +1,6 @@
 # Spec: Sentinel QA, AI Call-Audit Operations Console
 
-**Author:** Sri Pardhiv Uppalury · **Status:** Concept prototype · **Live prototype:** https://auditops-console.vercel.app *(replace with your deployed URL)*
+**Author:** Sri Pardhiv Uppalury · **Status:** Concept prototype · **Live prototype:** https://auditops-console.vercel.app
 
 > A portfolio piece. The company, data and figures are synthetic. The spec is written the way I'd hand it to engineering: complete enough to build from without a second conversation.
 
