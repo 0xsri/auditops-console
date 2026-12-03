@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel QA · AI Call-Audit Operations Console</title>
+<meta name="description" content="Concept prototype: operations console for AI-assisted compliance audits of pre-enrolment sales calls. Mock data.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f9fafb; --line:#e6e8ec; --line-2:#eef0f3;
+  --text:#191919; --text-2:#5f6672; --text-3:#8a909b;
+  --accent:#257de0; --accent-soft:#e8f1fc;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#6a4ce2;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --good-ink:#006c10; --crit-ink:#b42324; --warn-ink:#8a5a00;
+  --seq0:#eef4fd; --seq1:#cce3fd; --seq2:#9dc8f7; --seq3:#6aabf1; --seq4:#338ced; --seq5:#2370cd; --seq6:#0f4a96;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --r:12px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111214; --surface:#191919; --surface-2:#1f2023; --line:#2c2e33; --line-2:#25272b;
+  --text:#efefef; --text-2:#a7acb5; --text-3:#7d838d;
+  --accent:#338ced; --accent-soft:#1a2a3f;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#9887ef;
+  --good-ink:#3fcf55; --crit-ink:#f07474; --warn-ink:#fbb315;
+  --seq0:#1b2330; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1b64be; --seq4:#2370cd; --seq5:#519ced; --seq6:#9dc8f7;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--s1),var(--s4));display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.brand b{font-size:15px;display:block}.brand small{color:var(--text-3);font-size:11.5px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--text-2);border:none;background:none;text-align:left;width:100%}
+.nav:hover{background:var(--surface-2);color:var(--text)}
+.nav.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav svg{width:17px;height:17px;flex-shrink:0}
+.nav .count{margin-left:auto;font-size:11px;background:var(--crit);color:#fff;border-radius:999px;padding:1px 7px;font-weight:600}
+.side-foot{margin-top:auto;font-size:11.5px;color:var(--text-3);padding:10px 8px;border-top:1px solid var(--line);line-height:1.5}
+.side-foot a{color:var(--accent);text-decoration:none}
+main{padding:20px 28px 60px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.topbar h1{font-size:21px;margin:0;letter-spacing:-.01em}
+.topbar .sub{color:var(--text-2);font-size:13px}
+.spacer{flex:1}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:none;background:none;padding:5px 11px;border-radius:6px;cursor:pointer;color:var(--text-2);font-size:13px}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+select.ctl{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13px;cursor:pointer}
+.iconbtn{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer;font-size:13px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(10,172,35,.05)}}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g2{grid-template-columns:1.6fr 1fr}.g2b{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:650}
+.card .hint{color:var(--text-3);font-size:12px;margin-top:2px}
+.card-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.card-h .spacer{flex:1}
+.kpi{padding:14px 14px 12px;cursor:default;position:relative}
+.kpi .lbl{font-size:12px;white-space:nowrap;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.kpi .val{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.up{color:var(--good-ink)}.down{color:var(--crit-ink)}.flat{color:var(--text-3)}
+.kpi .target{font-size:11.5px;color:var(--text-3);margin-top:6px}
+.kpi .bar{height:4px;background:var(--line-2);border-radius:4px;margin-top:8px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;border-radius:4px}
+.info{width:14px;height:14px;border-radius:50%;border:1px solid var(--text-3);color:var(--text-3);font-size:9px;display:inline-grid;place-items:center;font-style:normal;cursor:help}
+.status{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.status.good{background:rgba(10,172,35,.12);color:var(--good-ink)}
+.status.warn{background:rgba(251,179,21,.18);color:var(--warn-ink)}
+.status.serious{background:rgba(241,138,89,.16);color:#a4471b}
+.status.crit{background:rgba(220,60,61,.13);color:var(--crit-ink)}
+.status.neutral{background:var(--line-2);color:var(--text-2)}
+:root[data-theme="dark"] .status.serious{color:#f5a77f}
+svg text{fill:var(--text-2);font-size:11px;font-family:inherit}
+.axis line,.axis path{stroke:var(--line)}
+.gridline{stroke:var(--line-2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.ln{height:3px;border-radius:2px;width:14px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;box-shadow:0 8px 24px rgba(16,24,40,.14);z-index:50;opacity:0;transition:opacity .12s;min-width:150px;max-width:280px}
+#tip.on{opacity:1}
+#tip .t{font-weight:650;margin-bottom:4px}
+#tip .r{display:flex;justify-content:space-between;gap:14px;align-items:center}
+#tip .r i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px}
+#tip .r b{font-variant-numeric:tabular-nums}
+.funnel-row{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:10px;margin:7px 0;cursor:default}
+.funnel-row .nm{font-size:12.5px;color:var(--text-2)}
+.funnel-row .track{height:22px;background:var(--line-2);border-radius:6px;position:relative;overflow:hidden}
+.funnel-row .fill{height:100%;border-radius:0 6px 6px 0;transition:width .5s ease}
+.funnel-row .v{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.funnel-row .drop{font-size:11px;color:var(--crit-ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+td{padding:10px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr.sel{background:var(--accent-soft)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--text-2)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search{flex:1;min-width:200px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;color:var(--text-2)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.conf{display:inline-flex;align-items:center;gap:6px}
+.conf .m{width:46px;height:5px;border-radius:3px;background:var(--line-2);overflow:hidden}
+.conf .m i{display:block;height:100%;background:var(--s1);border-radius:3px}
+.drawer{position:fixed;top:0;right:0;width:min(520px,100vw);height:100vh;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(16,24,40,.12);transform:translateX(100%);transition:transform .25s ease;z-index:40;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.drawer .body{padding:16px 18px;overflow:auto;flex:1}
+.drawer footer{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.x{margin-left:auto;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-3);line-height:1}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:12.5px;margin-bottom:14px}
+.meta div>span:first-child{color:var(--text-3);display:block;font-size:11.5px}
+.transcript{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.6}
+.transcript p{margin:0 0 8px}.transcript p:last-child{margin:0}
+.transcript .who{font-weight:650;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);margin-right:6px}
+mark{background:rgba(220,60,61,.16);color:inherit;border-bottom:2px solid var(--crit);padding:0 2px;border-radius:2px}
+.reason{margin-top:12px;border-left:3px solid var(--s4);padding:8px 12px;background:var(--surface-2);border-radius:0 8px 8px 0;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--text-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.good{background:var(--good);border-color:var(--good);color:#fff}
+.btn.danger{color:var(--crit-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.scrim{position:fixed;inset:0;background:rgba(10,14,22,.28);opacity:0;pointer-events:none;transition:opacity .2s;z-index:39}
+.scrim.on{opacity:1;pointer-events:auto}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#191919;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:all .25s;z-index:60;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.gate{display:flex;flex-direction:column;gap:8px}
+.gate .row{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.gate .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0}
+.ic.pass{background:var(--good)}.ic.fail{background:var(--crit)}
+.verpill{display:inline-flex;gap:6px;align-items:center;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.diff-pos{color:var(--good-ink);font-weight:650}.diff-neg{color:var(--crit-ink);font-weight:650}
+.policy{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.policy label{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:block;font-size:13px}
+.policy label.on{border-color:var(--accent);background:var(--accent-soft)}
+.policy input{margin-right:6px}
+.policy small{display:block;color:var(--text-2);margin-top:4px;font-size:12px}
+.range{display:flex;align-items:center;gap:10px;font-size:13px}
+.range input{flex:1}
+.note{font-size:12px;color:var(--text-3);margin-top:10px}
+.emp{display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.tabs-inline{display:flex;gap:6px;margin-bottom:10px}
+.kbd{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--text-2)}
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.g2,.g2b{grid-template-columns:1fr}}
+@media (max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.side-foot,.brand small{display:none}.kpis,.g3,.policy{grid-template-columns:1fr 1fr}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="logo">S</div><div><b>Sentinel QA</b><small>Call-audit operations</small></div></div>
+  <button class="nav active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+  <button class="nav" data-view="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Findings queue<span class="count" id="navCount">0</span></button>
+  <button class="nav" data-view="evals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 20a1 1 0 0 0 .9 1.5h14.2A1 1 0 0 0 20 20L14 9V3"/></svg>Prompt eval lab</button>
+  <button class="nav" data-view="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 9h8M8 12h5"/></svg>Feedback delivery</button>
+  <div class="side-foot">Concept prototype by <b>Sri Pardhiv Uppalury</b>.<br>All data is synthetic.<br><a href="https://github.com/0xsri/auditops-console/blob/main/SPEC.md" target="_blank" rel="noopener">Read the spec →</a></div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div><h1 id="title">Audit operations overview</h1><div class="sub" id="subtitle">AI-assisted compliance review of pre-enrolment sales calls</div></div>
+    <div class="spacer"></div>
+    <div class="filters">
+      <span class="live"><span class="dot"></span>Pipeline healthy · synced <span id="syncAgo">2m</span> ago</span>
+      <select class="ctl" id="fProduct" aria-label="Product"><option value="all">All products</option><option value="A">Product A · Intensive</option><option value="B">Product B · Academy</option><option value="C">Product C · Junior</option></select>
+      <div class="seg" id="fRange"><button data-r="7">7D</button><button data-r="14">14D</button><button data-r="30" class="on">30D</button></div>
+      <button class="iconbtn" id="themeBtn" title="Toggle theme">◐</button>
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="view on" id="v-overview">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <div class="card-h"><div><h3>Same-day audit throughput</h3><div class="hint">Calls audited by AI within 24h of the call vs. backlog carried over</div></div><div class="spacer"></div>
+          <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>Audited same day</span><span><i class="ln" style="background:var(--s2)"></i>Backlog (&gt;24h)</span></div></div>
+        <div id="chartThroughput"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Coverage funnel</h3><div class="hint">Where calls fall out before an audit reaches the employee</div></div></div>
+        <div id="funnel"></div>
+        <div class="note" id="funnelNote"></div>
+      </div>
+    </div>
+    <div class="grid g2b" style="margin-top:14px">
+      <div class="card">
+        <div class="card-h"><div><h3>Findings by category</h3><div class="hint">Critical vs. minor findings, current period · click a bar to open the queue filtered</div></div><div class="spacer"></div>
+          <div class="legend"><span><i style="background:var(--crit)"></i>Critical</span><span><i style="background:var(--warn)"></i>Minor</span></div></div>
+        <div id="chartFindings"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Critical-finding rate by team</h3><div class="hint">Critical findings per 100 audited calls · darker = higher risk</div></div></div>
+        <div id="heatmap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINDINGS -->
+  <section class="view" id="v-findings">
+    <div class="grid g3" id="qStats" style="margin-bottom:14px"></div>
+    <div class="card">
+      <div class="toolbar">
+        <input class="search" id="qSearch" placeholder="Search call ID, agent, team or category…  (press / to focus)">
+        <button class="chip on" data-sev="all">All</button>
+        <button class="chip" data-sev="Critical">Critical</button>
+        <button class="chip" data-sev="Minor">Minor</button>
+        <button class="chip" data-sev="Pass">Pass</button>
+        <select class="ctl" id="qStatus"><option value="all">Any QA status</option><option>Needs review</option><option>Agreed</option><option>Overridden</option></select>
+        <select class="ctl" id="qCat"><option value="all">All categories</option></select>
+      </div>
+      <div style="overflow:auto"><table id="qTable"><thead><tr>
+        <th data-k="id">Call</th><th data-k="agent">Agent · Team</th><th data-k="product">Product</th><th data-k="category">Finding</th><th data-k="severity">Severity</th><th data-k="conf" class="num">AI confidence</th><th data-k="status">QA status</th><th data-k="age" class="num">Age</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="note" id="qFoot"></div>
+    </div>
+  </section>
+
+  <!-- EVALS -->
+  <section class="view" id="v-evals">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h" style="margin-bottom:0;align-items:center">
+        <div><h3>Does the new prompt actually audit better?</h3><div class="hint">Every prompt change is scored against a fixed, QA-labelled gold set of <b>420 calls</b> before it can reach production.</div></div>
+        <div class="spacer"></div>
+        <span class="verpill">In production: <b id="prodVer">v1.3</b></span>
+        <select class="ctl" id="candSel"><option value="v1.4">Candidate v1.4 · tighter fee rubric</option><option value="v1.5">Candidate v1.5 · few-shot examples</option></select>
+      </div>
+    </div>
+    <div class="grid kpis" id="evalKpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <div class="card-h"><div><h3>Recall by finding category</h3><div class="hint">Share of true violations the AI catches · production vs. candidate</div></div><div class="spacer"></div>
+          <div class="legend" id="evalLegend"></div></div>
+        <div id="chartRecall"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Promotion gate</h3><div class="hint">All checks must pass to promote</div></div></div>
+        <div class="gate" id="gate"></div>
+        <button class="btn good" id="promoteBtn" style="margin-top:12px;width:100%">Promote to production</button>
+      </div>
+    </div>
+    <div class="grid g2b" style="margin-top:14px">
+      <div class="card">
+        <div class="card-h"><div><h3>Category diff</h3><div class="hint">Precision and recall change vs. production (percentage points)</div></div></div>
+        <table id="diffTable"><thead><tr><th>Category</th><th class="num">Precision</th><th class="num">Δ</th><th class="num">Recall</th><th class="num">Δ</th><th class="num">Gold n</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Confusion matrix · candidate</h3><div class="hint">Gold label (rows) vs. AI verdict (columns), 420 calls</div></div></div>
+        <div id="confusion"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="view" id="v-feedback">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><div><h3>Feedback delivery policy</h3><div class="hint">Get feedback to employees on time without flooding their inbox. Change the policy to simulate its effect on the selected period.</div></div></div>
+      <div class="policy" id="policy">
+        <label data-p="instant"><input type="radio" name="pol" value="instant">Send every finding instantly<small>One message per finding. Fastest, noisiest.</small></label>
+        <label data-p="digest"><input type="radio" name="pol" value="digest">Daily digest only<small>All findings batched into one 6 PM digest.</small></label>
+        <label data-p="hybrid" class="on"><input type="radio" name="pol" value="hybrid" checked>Hybrid (recommended)<small>Critical findings instantly; everything else in the daily digest.</small></label>
+      </div>
+      <div class="range"><span>Daily message cap per employee</span><input type="range" id="cap" min="1" max="10" value="3"><b id="capV">3</b></div>
+    </div>
+    <div class="grid kpis" id="fbKpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <div class="card-h"><div><h3>Messages per employee per day</h3><div class="hint">Average inbox load under the selected policy vs. instant-send baseline</div></div><div class="spacer"></div>
+          <div class="legend"><span><i class="ln" style="background:var(--text-3)"></i>Instant baseline</span><span><i class="ln" style="background:var(--s1)"></i>Selected policy</span></div></div>
+        <div id="chartInbox"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Most-loaded employees</h3><div class="hint">Avg. messages/day under selected policy</div></div></div>
+        <div id="empList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true"></div>
+<div id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- deterministic synthetic data ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(42);
+const pick=a=>a[Math.floor(R()*a.length)];
+const PRODUCTS={A:"Product A · Intensive",B:"Product B · Academy",C:"Product C · Junior"};
+const VOL={A:820,B:560,C:340};
+const CATS=["Placement guarantee claim","Fee / EMI not disclosed","Refund policy misstated","Pressure / urgency tactic","Consent not recorded","Eligibility misrepresented"];
+const CATSHORT=["Placement claim","Fee/EMI","Refund policy","Pressure tactic","Consent","Eligibility"];
+const TEAMS=["Hyd-North","Hyd-South","Blr-1","Vizag-1","Remote-East","Remote-West"];
+const AGENTS=["Arjun M.","Divya K.","Rohit S.","Sneha P.","Kiran R.","Meera J.","Vikram T.","Ananya B.","Rahul G.","Pooja N.","Sai T.","Lakshmi V.","Imran H.","Nikhil D.","Kavya L.","Aditya C."];
+const DAYS=60, today=new Date(2026,11,3);
+const dayLabel=i=>{const d=new Date(today);d.setDate(d.getDate()-(DAYS-1-i));return d.toLocaleDateString("en-IN",{day:"numeric",month:"short"})};
+
+const daily={};
+for(const p of Object.keys(VOL)){
+  daily[p]=[];
+  for(let i=0;i<DAYS;i++){
+    const wk=new Date(today);wk.setDate(wk.getDate()-(DAYS-1-i));const sun=wk.getDay()===0;
+    const made=Math.round(VOL[p]*(sun?.55:1)*(0.9+R()*0.2)*(1+i*0.006));
+    const retr=Math.round(made*(0.93+R()*0.035));
+    let sameRate=0.9+R()*0.07; if(i===41||i===42) sameRate=0.62+R()*0.05; if(i>=52) sameRate=Math.min(0.995,sameRate+0.04);
+    const same=Math.round(retr*sameRate);
+    const backlog=retr-same;
+    const sampled=Math.round(same*0.08);
+    const fbOnTime=Math.round(same*(0.82+R()*0.1+(i>=52?0.06:0)));
+    const crit=Math.round(same*(0.028+R()*0.012)*(p==="A"?1.25:p==="C"?0.8:1));
+    const minor=Math.round(same*(0.09+R()*0.03));
+    daily[p].push({made,retr,same,backlog,sampled,fbOnTime,crit,minor});
+  }
+}
+const catWeights={A:[.34,.2,.14,.14,.1,.08],B:[.18,.3,.18,.14,.12,.08],C:[.1,.26,.2,.12,.2,.12]};
+const teamRisk=TEAMS.map(()=>0.6+R()*0.9);
+
+/* findings queue */
+const calls=[];
+for(let i=0;i<64;i++){
+  const p=pick(["A","A","A","B","B","C"]);
+  const sevR=R(); const severity=sevR<0.3?"Critical":sevR<0.78?"Minor":"Pass";
+  const ci=Math.floor(R()*CATS.length);
+  const conf=severity==="Pass"?Math.round(80+R()*19):Math.round(54+R()*44);
+  const st=R(); const status=severity==="Pass"?(st<0.85?"Agreed":"Needs review"):(st<0.5?"Needs review":st<0.85?"Agreed":"Overridden");
+  calls.push({id:"CL-"+(48210+i*37),agent:pick(AGENTS),team:pick(TEAMS),product:p,category:severity==="Pass"?"—":CATS[ci],ci,severity,conf,status,age:Math.round(1+R()*46),dur:Math.round(6+R()*28)});
+}
+calls.sort((a,b)=>({Critical:0,Minor:1,Pass:2}[a.severity]-{Critical:0,Minor:1,Pass:2}[b.severity])||a.age-b.age);
+
+const TRANS={
+ 0:[["Counsellor","Honestly, every student who finishes this program gets placed."],["Parent","So placement is guaranteed?"],["Counsellor",'<mark>Yes, 100% placement is guaranteed, you don\'t need to worry about that.</mark>']],
+ 1:[["Parent","What will the total cost be?"],["Counsellor","It's just a small monthly amount, very affordable."],["Parent","And is there any interest?"],["Counsellor",'<mark>Don\'t worry about those details, we can sort that out after you enrol.</mark>']],
+ 2:[["Student","What if I want to stop after a month?"],["Counsellor",'<mark>You can get a full refund anytime, no questions asked.</mark>'],["Student","Okay, that helps."]],
+ 3:[["Counsellor","I can hold this discounted seat for you."],["Parent","Can we discuss it at home first?"],["Counsellor",'<mark>The offer expires in the next 30 minutes, I can\'t hold it after that.</mark>']],
+ 4:[["Counsellor","Let me just go ahead and complete the enrolment for you."],["Parent","Hmm, okay…"],["Counsellor",'<mark>Great, I\'ve submitted it.</mark> You\'ll get the details on WhatsApp.']],
+ 5:[["Student","I'm in 2nd year of B.Com, can I join?"],["Counsellor",'<mark>Yes, this program is fully designed for any background, no prerequisites at all.</mark>']],
+ pass:[["Counsellor","The total fee is shown on the screen, including EMI interest."],["Parent","And refunds?"],["Counsellor","Refunds follow the published policy: within 7 days of the start date. I'll send it in writing."]]
+};
+const REASON=["States placement as guaranteed. Policy allows only 'placement assistance' language.","Fee and EMI terms deferred until after enrolment. Policy requires full disclosure before payment.","Refund terms overstated vs. published 7-day policy.","Artificial time pressure applied after the parent asked for time.","Enrolment submitted without an explicit verbal 'yes' from the parent.","Eligibility stated without checking the program's academic prerequisites."];
+
+/* eval data */
+const GOLDN=[78,92,56,70,64,60];
+const EVAL={
+ "v1.3":{p:[.86,.79,.81,.74,.83,.77],r:[.88,.71,.76,.69,.85,.72]},
+ "v1.4":{p:[.87,.88,.82,.76,.84,.79],r:[.89,.86,.78,.72,.86,.74]},
+ "v1.5":{p:[.92,.9,.86,.83,.85,.84],r:[.93,.88,.84,.81,.79,.82]}
+};
+
+/* ---------- state ---------- */
+const S={view:"overview",product:"all",range:30,sev:"all",status:"all",cat:"all",q:"",sortK:null,sortDir:1,prod:"v1.3",cand:"v1.4",policy:"hybrid",cap:3,selected:null};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const fmt=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1)+"k":String(Math.round(n));
+const pct=(n,d=1)=>(n*100).toFixed(d)+"%";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip=$("#tip");
+function showTip(html,e){tip.innerHTML=html;tip.classList.add("on");moveTip(e)}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hideTip(){tip.classList.remove("on")}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2400)}
+const NS="http://www.w3.org/2000/svg";
+function svgEl(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+function sumDays(fn){const ps=S.product==="all"?Object.keys(VOL):[S.product];const out=[];for(let i=DAYS-S.range;i<DAYS;i++){out.push(ps.reduce((a,p)=>a+fn(daily[p][i],p),0))}return out}
+function prevSum(key){const ps=S.product==="all"?Object.keys(VOL):[S.product];let s=0;for(let i=Math.max(0,DAYS-2*S.range);i<DAYS-S.range;i++)for(const p of ps)s+=daily[p][i][key];return s}
+const tot=a=>a.reduce((x,y)=>x+y,0);
+
+/* ---------- charts ---------- */
+function lineChart(el,labels,series,opts={}){
+  el.innerHTML="";const W=el.clientWidth||600,H=opts.h||250,m={t:10,r:12,b:26,l:44};
+  const svg=svgEl("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`},el);
+  const max=(opts.max||Math.max(...series.flatMap(s=>s.data)))*1.1||1;
+  const x=i=>m.l+(labels.length===1?0:i*(W-m.l-m.r)/(labels.length-1)), y=v=>H-m.b-(v/max)*(H-m.t-m.b);
+  for(let k=0;k<=4;k++){const v=max*k/4;svgEl("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),class:"gridline"},svg);const t=svgEl("text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"},svg);t.textContent=opts.fmt?opts.fmt(v):fmt(v)}
+  const step=Math.ceil(labels.length/7);labels.forEach((l,i)=>{if(i%step===0||i===labels.length-1){const t=svgEl("text",{x:x(i),y:H-8,"text-anchor":"middle"},svg);t.textContent=l}});
+  if(opts.band){const [a,b]=opts.band;if(b>=0&&a<labels.length){svgEl("rect",{x:x(Math.max(0,a))-4,y:m.t,width:x(Math.min(labels.length-1,b))-x(Math.max(0,a))+8,height:H-m.t-m.b,fill:css("--crit"),opacity:.07,rx:4},svg);const t=svgEl("text",{x:x(Math.max(0,a))+2,y:m.t+12},svg);t.textContent=opts.bandLabel;t.style.fill=css("--crit-ink");t.style.fontWeight=600}}
+  series.forEach(s=>{
+    if(s.area){const d="M"+s.data.map((v,i)=>x(i)+","+y(v)).join("L")+`L${x(s.data.length-1)},${y(0)}L${x(0)},${y(0)}Z`;svgEl("path",{d,fill:s.color,opacity:.08},svg)}
+    svgEl("path",{d:"M"+s.data.map((v,i)=>x(i)+","+y(v)).join("L"),fill:"none",stroke:s.color,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":s.dash||""},svg);
+  });
+  const cross=svgEl("line",{y1:m.t,y2:H-m.b,stroke:css("--text-3"),"stroke-dasharray":"3 3",opacity:0},svg);
+  const dots=series.map(s=>svgEl("circle",{r:4.5,fill:s.color,stroke:css("--surface"),"stroke-width":2,opacity:0},svg));
+  const hit=svgEl("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(labels.length-1,Math.round((e.clientX-r.left-m.l)/((W-m.l-m.r)/Math.max(1,labels.length-1)))));
+    cross.setAttribute("x1",x(i));cross.setAttribute("x2",x(i));cross.setAttribute("opacity",1);
+    dots.forEach((d,k)=>{d.setAttribute("cx",x(i));d.setAttribute("cy",y(series[k].data[i]));d.setAttribute("opacity",1)});
+    showTip(`<div class="t">${labels[i]}</div>`+series.map(s=>`<div class="r"><span><i style="background:${s.color}"></i>${s.name}</span><b>${opts.fmt?opts.fmt(s.data[i]):s.data[i].toLocaleString("en-IN")}</b></div>`).join("")+(opts.extra?opts.extra(i):""),e)});
+  hit.addEventListener("mouseleave",()=>{cross.setAttribute("opacity",0);dots.forEach(d=>d.setAttribute("opacity",0));hideTip()});
+}
+
+function hBarStack(el,cats,segs,onClick){
+  el.innerHTML="";const W=el.clientWidth||500,rowH=34,m={l:128,r:44,t:4},H=m.t+cats.length*rowH+4;
+  const svg=svgEl("svg",{width:W,height:H},el);const max=Math.max(...cats.map((_,i)=>segs.reduce((a,s)=>a+s.data[i],0)))*1.05||1;
+  const sx=v=>v/max*(W-m.l-m.r);
+  cats.forEach((c,i)=>{const y=m.t+i*rowH;const t=svgEl("text",{x:m.l-10,y:y+rowH/2+4,"text-anchor":"end"},svg);t.textContent=c;t.style.fill=css("--text");
+    let x0=m.l;const g=svgEl("g",{style:"cursor:pointer"},svg);const total=segs.reduce((a,s)=>a+s.data[i],0);
+    segs.forEach((s,k)=>{const w=Math.max(0,sx(s.data[i])-(k<segs.length-1?2:0));const last=k===segs.length-1;
+      svgEl("path",{d:last?`M${x0},${y+8}h${Math.max(0,w-4)}a4,4 0 0 1 4,4v${rowH-24}a4,4 0 0 1 -4,4h${-Math.max(0,w-4)}z`:`M${x0},${y+8}h${w}v${rowH-16}h${-w}z`,fill:s.color},g);x0+=w+2});
+    const v=svgEl("text",{x:x0+6,y:y+rowH/2+4},svg);v.textContent=total.toLocaleString("en-IN");v.style.fontWeight=600;
+    const hit=svgEl("rect",{x:0,y,width:W,height:rowH,fill:"transparent"},g);
+    hit.addEventListener("mousemove",e=>showTip(`<div class="t">${CATS[i]}</div>`+segs.map(s=>`<div class="r"><span><i style="background:${s.color}"></i>${s.name}</span><b>${s.data[i].toLocaleString("en-IN")}</b></div>`).join("")+`<div class="r" style="margin-top:4px;color:var(--text-3)"><span>Click to open in queue</span></div>`,e));
+    hit.addEventListener("mouseleave",hideTip);hit.addEventListener("click",()=>{hideTip();onClick&&onClick(i)});
+  });
+}
+
+function groupedBars(el,cats,series,opts={}){
+  el.innerHTML="";const W=el.clientWidth||600,H=opts.h||260,m={t:10,r:10,b:40,l:40};
+  const svg=svgEl("svg",{width:W,height:H},el);const min=opts.min||0,max=opts.max||1;
+  const y=v=>H-m.b-((v-min)/(max-min))*(H-m.t-m.b);const gw=(W-m.l-m.r)/cats.length;const bw=Math.min(22,(gw-16)/series.length-2);
+  for(let k=0;k<=4;k++){const v=min+(max-min)*k/4;svgEl("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),class:"gridline"},svg);const t=svgEl("text",{x:m.l-6,y:y(v)+4,"text-anchor":"end"},svg);t.textContent=Math.round(v*100)+"%"}
+  if(opts.threshold){svgEl("line",{x1:m.l,x2:W-m.r,y1:y(opts.threshold),y2:y(opts.threshold),stroke:css("--crit"),"stroke-dasharray":"4 4"},svg)}
+  cats.forEach((c,i)=>{const gx=m.l+i*gw+(gw-(bw+2)*series.length)/2;
+    series.forEach((s,k)=>{const v=s.data[i],x=gx+k*(bw+2),top=y(v),h=y(min)-top;
+      svgEl("path",{d:`M${x},${y(min)}v${-(h-4)}a4,4 0 0 1 4,-4h${bw-8}a4,4 0 0 1 4,4v${h-4}z`,fill:s.color},svg)});
+    const words=c.split(" ");const t=svgEl("text",{x:m.l+i*gw+gw/2,y:H-m.b+16,"text-anchor":"middle"},svg);t.textContent=words.slice(0,2).join(" ");
+    const hit=svgEl("rect",{x:m.l+i*gw,y:m.t,width:gw,height:H-m.t-m.b,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",e=>showTip(`<div class="t">${CATS[i]}</div>`+series.map(s=>`<div class="r"><span><i style="background:${s.color}"></i>${s.name}</span><b>${pct(s.data[i],0)}</b></div>`).join("")+(series.length>1?`<div class="r"><span>Change</span><b class="${series[1].data[i]-series[0].data[i]>=0?'diff-pos':'diff-neg'}">${((series[1].data[i]-series[0].data[i])*100>=0?"+":"")}${((series[1].data[i]-series[0].data[i])*100).toFixed(0)} pts</b></div>`:""),e));
+    hit.addEventListener("mouseleave",hideTip);
+  });
+}
+
+/* ---------- OVERVIEW ---------- */
+function kpiCard(o){
+  const cls=o.delta>0?(o.goodUp?"up":"down"):o.delta<0?(o.goodUp?"down":"up"):"flat";const arrow=o.delta>0?"▲":o.delta<0?"▼":"■";
+  const st=o.status?`<span class="status ${o.status[0]}" style="margin-left:auto">${o.status[1]}</span>`:"";
+  return `<div class="card kpi" title="${o.def}"><div class="lbl">${o.label} <i class="info">i</i>${st}</div><div class="val">${o.val}</div>
+  <span class="delta ${cls}">${arrow} ${o.deltaTxt}</span> <span class="flat" style="font-size:11.5px">${o.cmp||("vs prev "+S.range+"d")}</span>
+  ${o.bar!=null?`<div class="bar"><i style="width:${Math.min(100,o.bar*100)}%;background:${o.barColor||'var(--s1)'}"></i></div>`:""}
+  <div class="target">${o.target}</div></div>`;
+}
+function statusFor(v,t,w){return v>=t?["good","✓ On target"]:v>=w?["warn","! Watch"]:["crit","✕ Off target"]}
+function renderOverview(){
+  const retr=tot(sumDays(d=>d.retr)),same=tot(sumDays(d=>d.same)),made=tot(sumDays(d=>d.made)),fb=tot(sumDays(d=>d.fbOnTime)),crit=tot(sumDays(d=>d.crit)),sampled=tot(sumDays(d=>d.sampled));
+  const pRetr=prevSum("retr"),pSame=prevSum("same"),pFb=prevSum("fbOnTime"),pCrit=prevSum("crit");
+  const sameRate=same/retr,prevRate=pSame/(pRetr||1),fbRate=fb/same,prevFb=pFb/(pSame||1),critRate=crit/same*100,prevCrit=pCrit/(pSame||1)*100;
+  const agree=0.914+(S.product==="B"?0.012:S.product==="C"?-0.008:0);
+  const k=[
+    {label:"Calls retrievable",val:fmt(retr),delta:retr-pRetr,deltaTxt:pRetr?pct((retr-pRetr)/pRetr):"n/a",goodUp:true,target:`${pct(retr/made)} of ${fmt(made)} calls made`,def:"Calls with a recording available to audit"},
+    {label:"Same-day audits",val:pct(sameRate),delta:sameRate-prevRate,deltaTxt:((sameRate-prevRate)*100).toFixed(1)+" pts",goodUp:true,bar:sameRate,barColor:sameRate>=.95?"var(--good)":"var(--warn)",target:"Target ≥ 95%",status:statusFor(sameRate,.95,.9),def:"Retrievable calls audited by AI within 24h"},
+    {label:"Feedback on time",val:pct(fbRate),delta:fbRate-prevFb,deltaTxt:((fbRate-prevFb)*100).toFixed(1)+" pts",goodUp:true,bar:fbRate,barColor:fbRate>=.9?"var(--good)":"var(--warn)",target:"Target ≥ 90% within SLA",status:statusFor(fbRate,.9,.85),def:"Findings delivered to the employee within SLA (critical 2h, minor 24h)"},
+    {label:"Critical / 100 calls",val:critRate.toFixed(2),delta:critRate-prevCrit,deltaTxt:(critRate-prevCrit).toFixed(2),goodUp:false,target:`${crit.toLocaleString("en-IN")} critical findings`,def:"Critical compliance findings per 100 audited calls"},
+    {label:"AI–QA agree",val:pct(agree),delta:.006,deltaTxt:"0.6 pts",goodUp:true,bar:agree,target:`On ${fmt(sampled)} human-sampled audits`,status:statusFor(agree,.9,.85),def:"Share of AI verdicts confirmed by Quality Managers on an 8% random sample"},
+    {label:"Open review queue",cmp:"vs last week",val:calls.filter(c=>c.status==="Needs review").length,delta:-3,deltaTxt:"3",goodUp:false,target:`Oldest: ${Math.max(...calls.filter(c=>c.status==="Needs review").map(c=>c.age))}h · SLA 48h`,def:"AI findings awaiting Quality Manager review"}
+  ];
+  $("#kpis").innerHTML=k.map(kpiCard).join("");
+  const labels=[];for(let i=DAYS-S.range;i<DAYS;i++)labels.push(dayLabel(i));
+  const sd=sumDays(d=>d.same),bl=sumDays(d=>d.backlog),rt=sumDays(d=>d.retr);
+  const bandStart=41-(DAYS-S.range),bandEnd=42-(DAYS-S.range);
+  lineChart($("#chartThroughput"),labels,[{name:"Audited same day",data:sd,color:css("--s1"),area:true},{name:"Backlog (>24h)",data:bl,color:css("--s2")}],
+    {h:260,band:bandEnd>=0?[bandStart,bandEnd]:null,bandLabel:"Transcription vendor outage",extra:i=>`<div class="r" style="color:var(--text-3);margin-top:4px"><span>Same-day rate</span><b>${pct(sd[i]/rt[i])}</b></div>`});
+  // funnel
+  const fbAll=fb;
+  const steps=[["Calls made",made],["Recording retrievable",retr],["AI audited same day",same],["Feedback delivered on time",fbAll],["Human QA sampled",sampled]];
+  $("#funnel").innerHTML=steps.map((s,i)=>{const w=s[1]/made;const drop=i>0&&i<4?steps[i-1][1]-s[1]:0;
+    return `<div class="funnel-row" data-i="${i}"><div class="nm">${s[0]}</div><div class="track"><div class="fill" style="width:${w*100}%;background:${["var(--seq6)","var(--seq5)","var(--seq4)","var(--seq3)","var(--s4)"][i]}"></div></div><div class="v">${fmt(s[1])}${drop?`<div class="drop">−${fmt(drop)}</div>`:""}</div></div>`}).join("");
+  document.querySelectorAll(".funnel-row").forEach(r=>{const i=+r.dataset.i;r.addEventListener("mousemove",e=>showTip(`<div class="t">${steps[i][0]}</div><div class="r"><span>Calls</span><b>${steps[i][1].toLocaleString("en-IN")}</b></div><div class="r"><span>% of calls made</span><b>${pct(steps[i][1]/made)}</b></div>${i>0?`<div class="r"><span>Step conversion</span><b>${pct(steps[i][1]/steps[i-1][1])}</b></div>`:""}${i===4?'<div class="r" style="color:var(--text-3)"><span>8% random sample for AI accuracy</span></div>':""}`,e));r.addEventListener("mouseleave",hideTip)});
+  const lostR=made-retr,lostA=retr-same;
+  $("#funnelNote").innerHTML=`Biggest leak: <b>${lostA>lostR?"audit backlog":"unretrievable recordings"}</b> (${fmt(Math.max(lostA,lostR))} calls). ${lostA>lostR?"Mostly from the vendor outage; see throughput chart.":"Raise with telephony: missing recordings can't be audited."}`;
+  // findings by category
+  const ps=S.product==="all"?Object.keys(VOL):[S.product];
+  const critC=CATS.map((_,ci)=>Math.round(ps.reduce((a,p)=>a+tot(daily[p].slice(DAYS-S.range).map(d=>d.crit))*catWeights[p][ci],0)));
+  const minC=CATS.map((_,ci)=>Math.round(ps.reduce((a,p)=>a+tot(daily[p].slice(DAYS-S.range).map(d=>d.minor))*catWeights[p][(ci+2)%6],0)));
+  hBarStack($("#chartFindings"),CATSHORT,[{name:"Critical",data:critC,color:css("--crit")},{name:"Minor",data:minC,color:css("--warn")}],ci=>{S.cat=CATS[ci];$("#qCat").value=CATS[ci];go("findings");toast("Queue filtered: "+CATS[ci])});
+  // heatmap
+  const hm=$("#heatmap");const seq=["--seq0","--seq1","--seq2","--seq3","--seq4","--seq5","--seq6"].map(css);
+  const vals=TEAMS.map((t,ti)=>CATS.map((_,ci)=>{const base=critRate*ps.reduce((a,p)=>a+catWeights[p][ci],0)/ps.length;return +(base*teamRisk[ti]*(0.7+((ti*7+ci*3)%5)/8)).toFixed(2)}));
+  const mx=Math.max(...vals.flat());
+  let h=`<table style="table-layout:fixed"><thead><tr><th style="width:96px;cursor:default">Team</th>${CATSHORT.map(c=>`<th style="text-align:center;cursor:default;font-size:10.5px;padding:6px 2px;white-space:normal">${c}</th>`).join("")}</tr></thead><tbody>`;
+  vals.forEach((row,ti)=>{h+=`<tr style="cursor:default"><td style="font-size:12.5px;padding:4px 6px">${TEAMS[ti]}</td>`+row.map((v,ci)=>{const lvl=Math.min(6,Math.floor(v/mx*6.99));return `<td style="padding:2px"><div class="hcell" data-t="${ti}" data-c="${ci}" style="height:30px;border-radius:6px;background:${seq[lvl]};display:grid;place-items:center;font-size:11px;font-weight:600;color:${lvl>=4?'#fff':css('--text-2')}">${v.toFixed(2)}</div></td>`}).join("")+"</tr>"});
+  hm.innerHTML=h+"</tbody></table>";
+  hm.querySelectorAll(".hcell").forEach(c=>{c.addEventListener("mousemove",e=>{const ti=+c.dataset.t,ci=+c.dataset.c;showTip(`<div class="t">${TEAMS[ti]} · ${CATS[ci]}</div><div class="r"><span>Critical / 100 calls</span><b>${vals[ti][ci].toFixed(2)}</b></div><div class="r"><span>vs. org average</span><b>${(vals[ti][ci]/(tot(vals.map(r=>r[ci]))/TEAMS.length)).toFixed(1)}×</b></div>`,e)});c.addEventListener("mouseleave",hideTip)});
+}
+
+/* ---------- FINDINGS ---------- */
+const sevBadge=s=>s==="Critical"?'<span class="status crit">✕ Critical</span>':s==="Minor"?'<span class="status warn">! Minor</span>':'<span class="status good">✓ Pass</span>';
+const stBadge=s=>s==="Needs review"?'<span class="status serious">◷ Needs review</span>':s==="Agreed"?'<span class="status good">✓ Agreed</span>':'<span class="status neutral">↺ Overridden</span>';
+function filtered(){return calls.filter(c=>(S.product==="all"||c.product===S.product)&&(S.sev==="all"||c.severity===S.sev)&&(S.status==="all"||c.status===S.status)&&(S.cat==="all"||c.category===S.cat)&&(!S.q||(c.id+c.agent+c.team+c.category).toLowerCase().includes(S.q.toLowerCase())))}
+function renderFindings(){
+  let rows=filtered();
+  if(S.sortK){rows=[...rows].sort((a,b)=>(a[S.sortK]>b[S.sortK]?1:a[S.sortK]<b[S.sortK]?-1:0)*S.sortDir)}
+  $("#qTable tbody").innerHTML=rows.map(c=>`<tr data-id="${c.id}" class="${S.selected===c.id?'sel':''}"><td><b>${c.id}</b><div class="mono">${c.dur} min call</div></td><td>${c.agent}<div class="mono">${c.team}</div></td><td>${PRODUCTS[c.product].split(" · ")[0]}</td><td>${c.category}</td><td>${sevBadge(c.severity)}</td><td class="num"><span class="conf"><span class="m"><i style="width:${c.conf}%"></i></span>${c.conf}%</span></td><td>${stBadge(c.status)}</td><td class="num">${c.age}h</td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center;color:var(--text-3);padding:30px">No calls match these filters.</td></tr>`;
+  $("#qTable tbody").querySelectorAll("tr[data-id]").forEach(tr=>tr.addEventListener("click",()=>openCall(tr.dataset.id)));
+  const open=calls.filter(c=>c.status==="Needs review");
+  $("#navCount").textContent=open.length;
+  const reviewed=calls.filter(c=>c.status!=="Needs review"&&c.severity!=="Pass"),over=reviewed.filter(c=>c.status==="Overridden").length;
+  $("#qStats").innerHTML=[
+    kpiCard({label:"Awaiting QA review",cmp:"vs last week",val:open.length,delta:0,deltaTxt:"—",goodUp:false,target:`${open.filter(c=>c.severity==="Critical").length} critical · oldest ${Math.max(0,...open.map(c=>c.age))}h`,def:"Findings waiting for a Quality Manager"}),
+    kpiCard({label:"QA override rate",cmp:"vs last week",val:pct(over/(reviewed.length||1)),delta:-1,deltaTxt:"1.2 pts",goodUp:false,target:"Overrides feed the eval gold set",def:"Share of reviewed AI findings that QA overturned"}),
+    kpiCard({label:"Low-confidence findings",cmp:"vs last week",val:calls.filter(c=>c.severity!=="Pass"&&c.conf<70).length,delta:0,deltaTxt:"—",goodUp:false,target:"< 70% AI confidence → always human-reviewed",def:"Findings below the auto-send confidence threshold"})
+  ].join("");
+  $("#qFoot").textContent=`Showing ${rows.length} of ${calls.length} recent audited calls · Critical findings below 70% confidence are never auto-sent to employees.`;
+}
+function openCall(id){
+  const c=calls.find(x=>x.id===id);S.selected=id;renderFindings();
+  const t=c.severity==="Pass"?TRANS.pass:TRANS[c.ci];
+  $("#drawer").innerHTML=`<header><div><div class="mono">${c.id} · ${PRODUCTS[c.product]}</div><h3 style="margin:4px 0 6px;font-size:17px">${c.severity==="Pass"?"No violation found":c.category}</h3>${sevBadge(c.severity)} ${stBadge(c.status)}</div><button class="x" aria-label="Close">×</button></header>
+  <div class="body"><div class="meta"><div><span>Agent</span>${c.agent}</div><div><span>Team</span>${c.team}</div><div><span>Call length</span>${c.dur} min</div><div><span>Audited</span>${c.age}h ago · prompt ${S.prod}</div><div><span>AI confidence</span><span class="conf"><span class="m"><i style="width:${c.conf}%"></i></span>${c.conf}%</span></div><div><span>Feedback</span>${c.status==="Needs review"&&c.conf<70?"Held until QA confirms":"Sent in daily digest"}</div></div>
+  <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Transcript excerpt</div>
+  <div class="transcript">${t.map(([w,s])=>`<p><span class="who">${w}</span>${s}</p>`).join("")}</div>
+  ${c.severity!=="Pass"?`<div class="reason"><b>AI rationale:</b> ${REASON[c.ci]}</div>`:""}
+  <div class="note">Keyboard: <span class="kbd">A</span> agree · <span class="kbd">O</span> override · <span class="kbd">Esc</span> close</div></div>
+  <footer><button class="btn good" id="dAgree">✓ Agree with AI</button><button class="btn danger" id="dOver">↺ Override verdict</button><button class="btn" id="dGold" style="margin-left:auto">+ Add to eval gold set</button></footer>`;
+  $("#drawer").classList.add("on");$("#scrim").classList.add("on");
+  $("#drawer .x").onclick=closeDrawer;
+  $("#dAgree").onclick=()=>review(c,"Agreed");$("#dOver").onclick=()=>review(c,"Overridden");
+  $("#dGold").onclick=()=>{toast(`${c.id} added to gold set. Labelled by QA, used in the next eval run`);$("#dGold").disabled=true};
+}
+function review(c,s){c.status=s;toast(s==="Agreed"?`${c.id}: AI verdict confirmed`:`${c.id}: verdict overridden and sent to the eval gold set`);closeDrawer();renderFindings();if(S.view==="overview")renderOverview()}
+function closeDrawer(){$("#drawer").classList.remove("on");$("#scrim").classList.remove("on");S.selected=null;renderFindings()}
+
+/* ---------- EVALS ---------- */
+const f1=(p,r)=>2*p*r/(p+r);
+function macro(v){const P=v.p.reduce((a,b)=>a+b)/6,Rc=v.r.reduce((a,b)=>a+b)/6;return{P,R:Rc,F:f1(P,Rc)}}
+function renderEvals(){
+  const prod=EVAL[S.prod],cand=EVAL[S.cand],mp=macro(prod),mc=macro(cand);
+  $("#prodVer").textContent=S.prod;
+  const same=S.prod===S.cand;
+  const evalK=[
+    {label:"Macro F1",val:pct(mc.F),delta:mc.F-mp.F,deltaTxt:((mc.F-mp.F)*100).toFixed(1)+" pts",goodUp:true,cmp:"vs production",target:`Production ${S.prod}: ${pct(mp.F)}`,def:"Harmonic mean of macro precision and recall"},
+    {label:"Macro precision",cmp:"vs production",val:pct(mc.P),delta:mc.P-mp.P,deltaTxt:((mc.P-mp.P)*100).toFixed(1)+" pts",goodUp:true,target:"Fewer false accusations",def:"Of calls flagged, share truly in violation"},
+    {label:"Macro recall",cmp:"vs production",val:pct(mc.R),delta:mc.R-mp.R,deltaTxt:((mc.R-mp.R)*100).toFixed(1)+" pts",goodUp:true,target:"Fewer missed violations",def:"Of true violations, share flagged"},
+    {label:"Worst category recall",cmp:"vs production",val:pct(Math.min(...cand.r)),delta:Math.min(...cand.r)-Math.min(...prod.r),deltaTxt:((Math.min(...cand.r)-Math.min(...prod.r))*100).toFixed(1)+" pts",goodUp:true,target:CATS[cand.r.indexOf(Math.min(...cand.r))],def:"Lowest recall across categories"}
+  ];
+  $("#evalKpis").innerHTML=evalK.map(kpiCard).join("");
+  $("#evalLegend").innerHTML=`<span><i style="background:var(--text-3)"></i>${S.prod} (production)</span><span><i style="background:var(--s1)"></i>${S.cand} (candidate)</span><span><i class="ln" style="background:var(--crit)"></i>Recall floor 70%</span>`;
+  groupedBars($("#chartRecall"),CATSHORT,[{name:S.prod+" prod",data:prod.r,color:css("--text-3")},{name:S.cand+" candidate",data:cand.r,color:css("--s1")}],{min:.6,max:1,threshold:.7,h:270});
+  // gate
+  const drops=CATS.map((c,i)=>({c,d:cand.r[i]-prod.r[i]})).filter(x=>x.d<-0.02);
+  const critCats=[0,1,4];const critOK=critCats.every(i=>cand.r[i]>=0.8);
+  const checks=[
+    {ok:mc.F>mp.F&&!same,t:"Macro F1 improves on production",d:same?"Candidate is already in production":`${pct(mp.F)} → ${pct(mc.F)}`},
+    {ok:drops.length===0,t:"No category recall drops more than 2 pts",d:drops.length?drops.map(x=>`${x.c}: ${(x.d*100).toFixed(0)} pts`).join(", "):"All categories within tolerance"},
+    {ok:Math.min(...cand.r)>=0.7,t:"Every category recall ≥ 70%",d:`Lowest: ${pct(Math.min(...cand.r),0)}`},
+    {ok:critOK,t:"High-severity categories (placement, fee, consent) recall ≥ 80%",d:critCats.map(i=>CATSHORT[i]+" "+pct(cand.r[i],0)).join(" · ")}
+  ];
+  $("#gate").innerHTML=checks.map(c=>`<div class="row"><div class="ic ${c.ok?'pass':'fail'}">${c.ok?"✓":"✕"}</div><div><b>${c.t}</b><div class="hint" style="color:var(--text-2)">${c.d}</div></div></div>`).join("");
+  const pass=checks.every(c=>c.ok);
+  const btn=$("#promoteBtn");btn.disabled=!pass;btn.textContent=same?`${S.cand} is in production`:pass?`Promote ${S.cand} to production`:`Blocked: ${checks.filter(c=>!c.ok).length} check(s) failing`;
+  // diff
+  $("#diffTable tbody").innerHTML=CATS.map((c,i)=>{const dp=(cand.p[i]-prod.p[i])*100,dr=(cand.r[i]-prod.r[i])*100;const cl=v=>v>0.5?"diff-pos":v<-0.5?"diff-neg":"flat";
+    return `<tr style="cursor:default"><td>${c}</td><td class="num">${pct(cand.p[i],0)}</td><td class="num ${cl(dp)}">${dp>=0?"+":""}${dp.toFixed(0)}</td><td class="num">${pct(cand.r[i],0)}</td><td class="num ${cl(dr)}">${dr>=0?"+":""}${dr.toFixed(0)}${dr<-2?" ⚠":""}</td><td class="num">${GOLDN[i]}</td></tr>`}).join("");
+  // confusion: rows gold (Violation, Clean), cols AI (Flagged, Not flagged)
+  const viol=GOLDN.reduce((a,b)=>a+b),clean=420-viol>0?420-viol:0;
+  const totalViol=Math.round(viol*0.55),tp=Math.round(totalViol*mc.R),fn=totalViol-tp,fp=Math.round(tp*(1-mc.P)/mc.P),neg=420-totalViol,tn=neg-fp;
+  const cells=[["True positive",tp,"Violation caught"],["False negative",fn,"Violation missed"],["False positive",fp,"Clean call wrongly flagged"],["True negative",tn,"Clean call passed"]];
+  const cc=$("#confusion");
+  cc.innerHTML=`<div style="display:grid;grid-template-columns:110px 1fr 1fr;gap:6px;font-size:12px"><div></div><div style="text-align:center;color:var(--text-3);font-weight:600">AI: Flagged</div><div style="text-align:center;color:var(--text-3);font-weight:600">AI: Not flagged</div>
+  <div style="display:flex;align-items:center;color:var(--text-3);font-weight:600">Gold: Violation</div>${cell(cells[0],"var(--seq5)",true)}${cell(cells[1],"rgba(220,60,61,.16)")}
+  <div style="display:flex;align-items:center;color:var(--text-3);font-weight:600">Gold: Clean</div>${cell(cells[2],"rgba(241,138,89,.18)")}${cell(cells[3],"var(--seq1)")}</div>
+  <div class="note">${fn} missed violations is the number to drive down. Each one is a misleading claim to a parent that nobody corrected.</div>`;
+  function cell(c,bg,dark){return `<div style="background:${bg};border-radius:10px;padding:14px;text-align:center;${dark?'color:#fff':''}"><div style="font-size:24px;font-weight:700;font-variant-numeric:tabular-nums">${c[1]}</div><div style="font-weight:600">${c[0]}</div><div style="font-size:11px;opacity:.8">${c[2]}</div></div>`}
+}
+
+/* ---------- FEEDBACK ---------- */
+function simulate(){
+  const labels=[],base=[],sel=[],onTime=[];const emp=AGENTS.map((a,i)=>({a,load:0,crit:0,minor:0,f:0.5+((i*37)%11)/7}));
+  for(let i=DAYS-S.range;i<DAYS;i++){labels.push(dayLabel(i));
+    let b=0,s=0,ot=0,n=0;
+    emp.forEach(e=>{const minor=Math.max(0,Math.round(e.f*3.2+((i*e.f*13)%3)-1)),crit=((i+e.a.length)%5===0)?1:0;const raw=minor+crit;
+      let m=S.policy==="instant"?raw:S.policy==="digest"?(raw>0?1:0):(crit+(minor>0?1:0));m=Math.min(m,S.cap);
+      const late=S.policy==="digest"?crit:(S.policy==="instant"?0:0);const capped=raw-(S.policy==="instant"?Math.min(raw,S.cap):0);
+      b+=raw;s+=m;ot+=raw-late-(S.policy==="instant"?Math.max(0,raw-S.cap)*0.6:0);n+=raw;e.load+=m});
+    base.push(+(b/emp.length).toFixed(2));sel.push(+(s/emp.length).toFixed(2));const jit=((i*7)%5)/250;onTime.push(S.policy==="hybrid"?0.94+jit:S.policy==="digest"?Math.max(0,(n?ot/n:1)-0.09-jit):Math.min(0.93,(n?ot/n:1))-jit)}
+  emp.forEach(e=>e.load/=labels.length);
+  return{labels,base,sel,onTime,emp};
+}
+function renderFeedback(){
+  document.querySelectorAll("#policy label").forEach(l=>l.classList.toggle("on",l.dataset.p===S.policy));
+  $("#capV").textContent=S.cap;
+  const sim=simulate();const avgB=tot(sim.base)/sim.base.length,avgS=tot(sim.sel)/sim.sel.length,ot=tot(sim.onTime)/sim.onTime.length;
+  const critLatency=S.policy==="digest"?"~9h":"< 15 min";
+  $("#fbKpis").innerHTML=[
+    kpiCard({label:"Messages / employee / day",cmp:"vs instant send",val:avgS.toFixed(1),delta:avgS-avgB,deltaTxt:(avgS-avgB).toFixed(1),goodUp:false,target:`Instant baseline: ${avgB.toFixed(1)}`,status:avgS<=2?["good","✓ Healthy"]:avgS<=4?["warn","! Busy"]:["crit","✕ Flooding"],def:"Average feedback messages each employee receives per day"}),
+    kpiCard({label:"Delivered within SLA",cmp:"vs 86% today",val:pct(ot),delta:ot-.86,deltaTxt:((ot-.86)*100).toFixed(1)+" pts",goodUp:true,bar:ot,barColor:ot>=.9?"var(--good)":"var(--warn)",target:"Critical ≤ 2h · minor ≤ 24h",status:statusFor(ot,.9,.85),def:"Share of findings that reach the employee within SLA"}),
+    kpiCard({label:"Critical feedback latency",cmp:"policy effect",val:critLatency,delta:S.policy==="digest"?1:-1,deltaTxt:S.policy==="digest"?"waits for digest":"near real-time",goodUp:false,target:"SLA ≤ 2h for critical",status:S.policy==="digest"?["crit","✕ Breaches SLA"]:["good","✓ Within SLA"],def:"Time from audit to the employee seeing a critical finding"}),
+    kpiCard({label:"Inbox reduction",cmp:"vs instant send",val:pct(Math.max(0,1-avgS/avgB),0),delta:1,deltaTxt:"fewer messages",goodUp:true,target:"Fewer, better-grouped messages",def:"Reduction in messages vs. sending every finding instantly"})
+  ].join("");
+  lineChart($("#chartInbox"),sim.labels,[{name:"Instant baseline",data:sim.base,color:css("--text-3"),dash:"4 4"},{name:"Selected policy",data:sim.sel,color:css("--s1"),area:true}],{h:250,fmt:v=>v.toFixed(1)});
+  const top=[...sim.emp].sort((a,b)=>b.load-a.load).slice(0,8);const mx=Math.max(...top.map(e=>e.load),1);
+  $("#empList").innerHTML=top.map(e=>`<div class="emp"><div><div style="display:flex;justify-content:space-between"><span>${e.a}</span></div><div class="track" style="height:8px;background:var(--line-2);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${e.load/mx*100}%;background:${e.load>4?'var(--crit)':e.load>2?'var(--warn)':'var(--s1)'};border-radius:4px"></div></div></div><b class="num" style="text-align:right">${e.load.toFixed(1)}/day</b></div>`).join("")+`<div class="note">${S.policy==="instant"?"Instant send floods your highest-volume agents. Try Hybrid.":S.policy==="digest"?"Quiet inboxes, but critical findings wait hours. That breaches SLA.":"Hybrid keeps critical feedback fast and everything else to one digest."}</div>`;
+}
+
+/* ---------- routing & wiring ---------- */
+const TITLES={overview:["Audit operations overview","AI-assisted compliance review of pre-enrolment sales calls"],findings:["Findings queue","Review AI findings, confirm or override, and feed corrections into the eval set"],evals:["Prompt eval lab","Prove a prompt change improves accuracy before it reaches production"],feedback:["Feedback delivery","On-time feedback to employees without flooding their inbox"]};
+function go(v){S.view=v;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.view===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLES[v][0];$("#subtitle").textContent=TITLES[v][1];render();history.replaceState(null,"","#"+v)}
+function render(){({overview:renderOverview,findings:renderFindings,evals:renderEvals,feedback:renderFeedback})[S.view]();if(S.view!=="findings")renderFindingsCount()}
+function renderFindingsCount(){$("#navCount").textContent=calls.filter(c=>c.status==="Needs review").length}
+document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>go(n.dataset.view));
+$("#fProduct").onchange=e=>{S.product=e.target.value;render()};
+document.querySelectorAll("#fRange button").forEach(b=>b.onclick=()=>{S.range=+b.dataset.r;document.querySelectorAll("#fRange button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("#themeBtn").onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("theme",d.dataset.theme)}catch(e){}render()};
+try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#qSearch").oninput=e=>{S.q=e.target.value;renderFindings()};
+document.querySelectorAll(".chip[data-sev]").forEach(c=>c.onclick=()=>{S.sev=c.dataset.sev;document.querySelectorAll(".chip[data-sev]").forEach(x=>x.classList.toggle("on",x===c));renderFindings()});
+$("#qStatus").onchange=e=>{S.status=e.target.value;renderFindings()};
+$("#qCat").innerHTML+=CATS.map(c=>`<option>${c}</option>`).join("");
+$("#qCat").onchange=e=>{S.cat=e.target.value;renderFindings()};
+document.querySelectorAll("#qTable th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;S.sortDir=S.sortK===k?-S.sortDir:1;S.sortK=k;renderFindings()});
+$("#scrim").onclick=closeDrawer;
+$("#candSel").onchange=e=>{S.cand=e.target.value;renderEvals()};
+$("#promoteBtn").onclick=()=>{const old=S.prod;S.prod=S.cand;toast(`${S.cand} promoted to production (rollback to ${old} available for 7 days)`);renderEvals()};
+document.querySelectorAll("#policy input").forEach(r=>r.onchange=()=>{S.policy=r.value;renderFeedback()});
+$("#cap").oninput=e=>{S.cap=+e.target.value;renderFeedback()};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("#drawer").classList.contains("on"))closeDrawer();
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  if(e.key==="/"){e.preventDefault();go("findings");$("#qSearch").focus()}
+  if($("#drawer").classList.contains("on")){const c=calls.find(x=>x.id===S.selected);if(!c)return;if(e.key==="a")review(c,"Agreed");if(e.key==="o")review(c,"Overridden")}
+});
+let resizeT;addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(render,150)});
+let ago=2;setInterval(()=>{ago=ago>=5?1:ago+1;$("#syncAgo").textContent=ago+"m"},20000);
+const h=location.hash.slice(1);go(TITLES[h]?h:"overview");
+</script>
+</body>
+</html>
